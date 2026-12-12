@@ -10,7 +10,12 @@ contract EIP712Demo {
         uint256 deadline;
     }
 
-    // EIP-712 type hashes
+    event AuthorizationVerified(address indexed owner, address indexed spender, uint256 amount);
+
+    error SignatureExpired();
+    error InvalidNonce();
+    error ZeroAddress();
+    error InvalidSigner();
 
     bytes32 public constant DOMAIN_TYPEHASH =
         keccak256("EIP712Domain(string name,string version,uint256 chainId,address verifyingContract)");
@@ -27,8 +32,6 @@ contract EIP712Demo {
     // Replay protection
 
     mapping(address => uint256) public nonces;
-
-    event AuthorizationVerified(address indexed owner, address indexed spender, uint256 amount);
 
     constructor(string memory name, string memory version) {
         NAME = name;
@@ -61,17 +64,25 @@ contract EIP712Demo {
     // 4. Verify and consume signature
 
     function executeAuthorization(EIP712Message calldata auth, uint8 v, bytes32 r, bytes32 s) external {
-        require(block.timestamp <= auth.deadline, "Signature expired");
+        if (block.timestamp >= auth.deadline) {
+            revert SignatureExpired();
+        }
 
-        require(auth.nonce == nonces[auth.owner], "Invalid nonce");
+        if (auth.nonce != nonces[auth.owner]) {
+            revert InvalidNonce();
+        }
 
-        require(auth.owner != address(0), "Invalid owner");
+        if (auth.owner == address(0)) {
+            revert ZeroAddress();
+        }
 
         bytes32 digest = getDigest(auth);
 
         address signer = ecrecover(digest, v, r, s);
 
-        require(signer != address(0) && signer == auth.owner, "Invalid signature");
+        if (signer == address(0) || signer != auth.owner) {
+            revert InvalidSigner();
+        }
 
         // Consume nonce to prevent replay
 
