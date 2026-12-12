@@ -18,17 +18,22 @@ contract EIP712Demo {
     bytes32 public constant EIP712MESSAGE_TYPEHASH =
         keccak256("EIP712Message(address owner,address spender,uint256 amount,uint256 nonce,uint256 deadline)");
 
-    // Domain information
+    string public NAME;
+    string public VERSION;
 
-    bytes32 public constant NAME_HASH = keccak256("EIP712 Demo");
-
-    bytes32 public constant VERSION_HASH = keccak256("1");
+    bytes32 public immutable NAME_HASH = keccak256(bytes(NAME));
+    bytes32 public immutable VERSION_HASH = keccak256(bytes(VERSION));
 
     // Replay protection
 
     mapping(address => uint256) public nonces;
 
     event AuthorizationVerified(address indexed owner, address indexed spender, uint256 amount);
+
+    constructor(string memory name, string memory version) {
+        NAME = name;
+        VERSION = version;
+    }
 
     // 1. Generate domain separator
 
