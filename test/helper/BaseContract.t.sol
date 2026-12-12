@@ -30,4 +30,13 @@ contract BaseContract is Test {
             owner: max, spender: joe, amount: AMOUNT, nonce: 0, deadline: block.timestamp + 1 hours
         });
     }
+
+    function _signAndExecuteAuthorization() internal {
+        EIP712Demo.EIP712Message memory auth = _getAuthorization();
+        bytes32 digest = eip712.getDigest(auth);
+
+        (uint8 v, bytes32 r, bytes32 s) = vm.sign(maxPrivateKey, digest);
+
+        eip712.executeAuthorization(auth, v, r, s);
+    }
 }
